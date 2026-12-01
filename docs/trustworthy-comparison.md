@@ -46,7 +46,7 @@ The two numbers are not comparable. The new arm was scored under a loose
 matching criterion on one split; the baseline figure came from a stricter
 criterion on a different split. Both splits have the same number of files. Both
 scripts set the same seed and describe "a 50/50 split". One sorts the filenames
-before shuffling and the other does not, so about half the files differ.
+before shuffling and the other does not, so a large share of the files differ.
 
 > **Nothing in the pipeline is positioned to notice.** The criterion travels as
 > a sentence. Two different criterion sentences are both non-empty strings, both
@@ -168,7 +168,7 @@ Later scripts read that constant as a statement of intent and helpfully convert
 their input to match it before inference. The model gets input it has never
 seen. Holding the model, the split, the matching function and the score
 threshold fixed, that one conversion can change the count of correct predictions
-by a factor of two.
+severalfold.
 
 Across the scripts that report on the model, its score then appears anywhere in
 a wide range, a spread that mixes two variables (converted against native input,
@@ -338,8 +338,9 @@ like* a result. Given time, the output is quoted.
 - `matilde_plugin/engine/comparison.py` — the registry and the guards.
   `compare()` raises rather than returning a delta when the arms are not
   comparable; `assert_sweep_interior()` refuses a boundary optimum;
-  `set_all_seeds()`, `run_stamped()` and `provenance_block()` cover rules 6, 7
-  and 11 of the [provenance checklist](results-provenance-checklist.md).
+  `set_all_seeds()`, `run_stamped()` and `provenance_block()` cover the seed,
+  library-version, git-SHA and stamped-output items of the
+  [provenance checklist](results-provenance-checklist.md).
 - `tests/test_comparison.py` — one test per failure, each named for the mistake
   it reproduces.
 - [baseline-registry.md](baseline-registry.md) — the API, and an honest list of

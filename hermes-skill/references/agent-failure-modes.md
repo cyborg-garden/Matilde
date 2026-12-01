@@ -148,7 +148,7 @@ Both are backed by the same single fact. Only the second can be caught.
 **The cost is not noise — it is suppression.** All three examples show it. The
 phantom outage blocks real work while it stands. The stale flag absorbs attention
 as a P1 while the real blocker goes unexamined. The phantom date compresses the
-science, making "ship the result by Friday" the frame at the exact moment the
+science, making "ship the result by the date" the frame at the exact moment the
 newest run on disk contradicts the claim the release is built around — a
 fabricated urgency pushing toward publishing a claim there is live evidence
 against.
@@ -197,12 +197,12 @@ A date becomes a gate only if it can answer three questions:
 4. **When a deadline's evidence is contradicted by new data, flag it — do not
    compress the work to make the date.** The contradiction is the more important
    result.
-5. **Carry the derivation every time you restate it.** "3 days to the 7th (set by:
+5. **Carry the derivation every time you restate it.** "3 days to the review (set by:
    *(person)*, *(date)*, type: progress meeting, owed: nothing)" is honest. "3
    days" is not.
 
-**For the operator:** say what kind of date it is — "we're meeting on the 7th to
-look at progress" is unambiguous, "let's aim for the 7th" is not. And ask
+**For the operator:** say what kind of date it is — "we're meeting on that date to
+look at progress" is unambiguous, "let's aim for that date" is not. And ask
 periodically: **"what deadlines do you think you have?"** That surfaces the whole
 class in one question.
 

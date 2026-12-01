@@ -94,14 +94,14 @@ name the keys that sum to it.
 from matilde_plugin.engine.comparison import Criterion, register_baseline
 
 register_baseline(
-    name="candidate",
+    name="hand_entered",
     fn=None,                                  # scored from a saved model
     params={},
     split=test_member_list,                   # hashed for you
     criterion=Criterion(match_threshold=0.5, fallback_threshold=0.8,
                         match_op=">=",
                         note="read from the scoring script"),
-    source="candidate_results.json",
+    source="hand_entered_results.json",
     metrics={"test": {"f1": 0.75, "tp": 75, "fp": 25, "fn": 25}},
     provenance={"criterion_from": "asserted: scoring script"},
 )
@@ -136,24 +136,24 @@ comparison instead of printing a number that gets quoted later. The message name
 what differs and what to do:
 
 ```
-REFUSING TO COMPARE 'baseline' against 'candidate': the arms are not comparable.
+REFUSING TO COMPARE 'baseline' against 'other_arm': the arms are not comparable.
 
   SPLIT MISMATCH
     baseline: split_id aaaaaaaaaaaa  (20 members, 100 GT units; test of baseline_results.json)
-    candidate: split_id bbbbbbbbbbbb  (20 members, 120 GT units; test of candidate_results.json)
-    -> 5 member(s) only in baseline, 5 only in candidate
+    other_arm: split_id bbbbbbbbbbbb  (20 members, 120 GT units; test of other_arm_results.json)
+    -> 5 member(s) only in baseline, 5 only in other_arm
        only in baseline: item_003
        only in baseline: item_007
        only in baseline: item_011
        ... and 2 more only in baseline
-       only in candidate: item_021
-       only in candidate: item_022
-       only in candidate: item_023
-       ... and 2 more only in candidate
+       only in other_arm: item_021
+       only in other_arm: item_022
+       only in other_arm: item_023
+       ... and 2 more only in other_arm
 
   CRITERION MISMATCH
     baseline: fallback_threshold=0.8, match_op='>=', match_threshold=0.5
-    candidate: fallback_threshold=None, match_op='>', match_threshold=0.2
+    other_arm: fallback_threshold=None, match_op='>', match_threshold=0.2
     -> differs in: fallback_threshold (0.8 vs None), match_op ('>=' vs '>'), match_threshold (0.5 vs 0.2)
 
   WHAT TO DO — a delta between these is not a smaller or larger number, it has
@@ -204,7 +204,7 @@ demand; it is the only check that closes the gap between "recorded" and "true".
 **operators** from the caller. That split is deliberate. A results file can
 declare its criterion as `score > 0.5 OR fallback > 0.8` while the code that
 actually does the matching evaluates
-`score >= threshold or fallback >= threshold`. Parsing the operator out of the
+`score >= match_threshold or fallback >= fallback_threshold`. Parsing the operator out of the
 sentence would encode the file's own error.
 
 So the caller passes the operators, having read the scoring code, and the sentence

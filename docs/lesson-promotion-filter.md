@@ -50,13 +50,13 @@ signal available, and it misfires in *both* directions:
 
 | Rule as written | Substituted | Verdict |
 |---|---|---|
-| "Score every arm of the comparison with the same matcher — one arm counted a single-sample overlap as a hit." | "Score every arm with the same evaluation function." | **General.** The mechanism — a more permissive scorer inflates the arm it is applied to — never mentioned the domain. The domain words were noise. |
+| "Score every arm of the comparison with the same matcher — one arm counted a far looser match as a hit." | "Score every arm with the same evaluation function." | **General.** The mechanism — a more permissive scorer inflates the arm it is applied to — never mentioned the domain. The domain words were noise. |
 | "Look at your plots before reporting a number read off them." | "Look at your figures before reporting a number derived from them." | **General.** Sounds maximally domain-bound; the mechanism ("a result you have never viewed is a number, not an observation") is universal. |
 | "The guard fires after training and before the result writes, so a refusal discards the whole run and produces nothing." | "A guard whose refusal discards the work costs a run, not a report." | **General.** A hyper-specific artifact carrying a fully general rule about where in a pipeline a check belongs. |
-| "The identifier is at the fifth underscore-delimited position of the filename." | "The identifier is parseable from the filename." | **Specific.** The substituted form is content-free; all the value was in the parsing recipe. |
+| "The identifier is at a fixed delimiter position of the filename." | "The identifier is parseable from the filename." | **Specific.** The substituted form is content-free; all the value was in the parsing recipe. |
 | "Filter the label taxonomy down to its most frequent classes by a minimum-count threshold." | "Any data-selection threshold must be recorded, and the result shown at a second cut." | **General — but only the second sentence.** The taxonomy's identity and its counts stay; the rule about undocumented selection thresholds travels. This is the split described above, inside one sentence. |
 
-**T1 is the test the brief's hard case needs.** "Score every arm with the same
+**T1 is the test the hard case needs.** "Score every arm with the same
 matcher" reads as one field's rule and is a general experimental-design rule; T1
 resolves it correctly and cheaply because it asks about the *mechanism*, not the
 *words*.
@@ -145,7 +145,7 @@ if **either**:
 possible evidence, and it is common. An instance can record the same
 comparison-validity error, write it up, and make it again days later in a new
 tool with its own scoring loop, because the lesson lives in prose that the new
-tool's author never read. Prose in one instance demonstrably did not hold. That is an
+tool's author never read. Prose in one instance does not hold. That is an
 argument for shipping it where every instance gets it.
 
 **(b) The write-up names a structural asymmetry that guarantees it will not
@@ -193,7 +193,7 @@ says *no* and the cases where it surprises you.
 | The study's measured values: scores, deltas, counts, split sizes, tuned parameters, seeds. | T3 — a set of exact figures identifies the study, and unpublished results are the study's to release. The shape of the failure travels; the numbers do not. |
 | Identifier parsing from filenames. | T1 — the recipe *is* the content, and the filenames are raw material anyway. |
 | Script paths, flags and per-tool evaluation entry points. | T2 — unusable outside the instance. |
-| Corpus names, sites, per-recording labels, collaborator names. | T3 — hard block. |
+| Corpus names, sites, per-item labels, collaborator names. | T3 — hard block. |
 | Chat platform guild / channel / bot identifiers used by a scheduled job. | T3 — infrastructure identifiers, and they sit next to a credential location. Looks like inert config; is not. |
 | The specific date that was mistaken for a deadline, and who said it. | T3 — the *rule* about deadline provenance promoted; the incident stays. |
 | A public archive used as one arm of a study. | T3 — a public archive's name becomes a particular when it identifies one study's unpublished design. Public provenance does not make it non-identifying. |

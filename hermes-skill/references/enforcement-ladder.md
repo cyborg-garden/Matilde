@@ -131,7 +131,7 @@ For example: an audit runs a shell check for a file, gets nothing, and publishes
 a strong claim built on that absence — "the repository is now the only copy." The
 file exists. Under `zsh`, an unmatched glob **aborts the whole command before it
 runs**, so the fallback branch fires without the check ever having looked. The
-denial was never tested.
+denial is never tested.
 
 The same rule applies to a split-intersection check. A result of zero looks like
 proof of no leakage — but if the check also returns zero for a run known to be

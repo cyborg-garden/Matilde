@@ -19,9 +19,9 @@ overlapping categories applies.
 
 This decides how to read your own results. Illustration:
 
-- If two independent labellers agree at about 0.85, then a model scoring 0.85
+- If two independent labellers agree at about 0.80, then a model scoring 0.80
   **is at the ceiling**, and further tuning is fitting one labeller's habits.
-- If they agree at about 0.95, there is real headroom and the tuning is measuring
+- If they agree at about 0.90, there is real headroom and the tuning is measuring
   something.
 
 Those are opposite conclusions from the same model score. Weeks of tuning without
@@ -134,7 +134,7 @@ appears in no provenance block is an unrecorded modelling decision.
 
 - **Record the threshold**, in the results file, with the other provenance.
 - **Report what fraction of the data the dropped categories represent.** "Most of
-  the categories" and "about 1% of the examples" can describe the same cut, and
+  the categories" and "a small fraction of the examples" can describe the same cut, and
   they are very different situations.
 - **Show the result at one other cut.** If the conclusion only holds at your
   chosen threshold, that is the finding.
@@ -162,9 +162,8 @@ is not evidence that two runs are comparable; it is evidence that two people wro
 down the same numbers.
 
 The magnitudes are not subtle. A mismatch of this kind can cost more than the
-whole effect under study, on unchanged weights and unchanged data. E4's
-illustration is the same mechanism caught one stage earlier, while it was still a
-knob.
+whole effect under study, on unchanged weights and unchanged data. E4
+describes the same mechanism one stage earlier, while it is still a knob.
 
 **What to do**
 
@@ -264,7 +263,7 @@ check.
 A result you have never viewed is a number, not an observation.
 
 For example: an agent reports results for days while carrying a note saying it
-cannot see images. The note was true when written and the limitation was fixed
-soon after; nothing re-checked it. The agent has working vision the entire time
+cannot see images. The note is true when written and the limitation is fixed
+soon after; nothing re-checks it. The agent has working vision the entire time
 and never opens a single one of the visualisations it is reporting on. See
 [agent-failure-modes.md](agent-failure-modes.md#a-stated-limitation-is-a-claim-with-a-date-on-it).

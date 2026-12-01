@@ -57,8 +57,8 @@ A results JSON must carry:
       the functions, the values. Re-runs at library signature defaults are
       indistinguishable from tuned runs otherwise.
 - [ ] **Every diagnostic that was computed**, including the unflattering ones. A
-      pipeline that computes a low agreement figure and reports only a high
-      purity figure elsewhere has chosen; the choice is the problem.
+      pipeline that computes a low agreement figure and reports only a flattering
+      figure for the same thing elsewhere has chosen; the choice is the problem.
 
 ## Two rules about the file itself
 
@@ -98,7 +98,7 @@ from matilde_plugin.engine.comparison import (
 
 seed_info = set_all_seeds(42)          # returns what it actually seeded, + versions
 ...
-out = run_stamped("results.json")      # results.20260728T113000Z.json
+out = run_stamped("results.json")      # results.20250101T000000Z.json
 json.dump({
     "provenance": provenance_block(
         seed_info,                     # seed, seeded libs, library versions

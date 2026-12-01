@@ -184,8 +184,9 @@ _PARTICULAR_SHAPES = [
         # T3); examples here use round synthetic numbers, which never need a
         # third decimal. Shape only, so it cannot tell a private result from a
         # public one: a figure from a published source carries the allow marker
-        # on its line.
-        re.compile(r"(?<![\w.])0\.\d{3,}(?![\d\w])"),
+        # on its line. It does not see values of one or more, percentages, or
+        # two-decimal scores; the semantic gate covers those.
+        re.compile(r"(?<![\w.])0\.\d{3,}(?!\w)"),
         "a value written to measurement precision",
     ),
     (
@@ -236,12 +237,12 @@ def test_particular_shape_patterns_actually_match():
     samples = {
         "operator-host-path": "the file at /home/analyst/data lives there",  # leak-scan: synthetic
         "raw-data-filename": "recorded as SITE_1999_01_02_SUBJ01.wav today",  # leak-scan: synthetic
+        "measured-precision-value": "the score fell to 0.123 on rerun",  # leak-scan: synthetic
         # Fabricated, and it must stay fabricated. An earlier revision of this
         # dict used a real Discord guild ID from the instance this package was
         # promoted from -- inside the positive control for the leak detector,
         # under a docstring asserting the strings are synthetic. The scan below
         # only walked tracked *.md, so nothing caught it.
-        "measured-precision-value": "the score fell to 0.123 on rerun",  # leak-scan: synthetic
         "chat-platform-snowflake": "channel 1000000000000000001 was used",  # leak-scan: synthetic
     }
     for label, pattern, _why in _PARTICULAR_SHAPES:
