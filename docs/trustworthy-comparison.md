@@ -80,9 +80,9 @@ The provenance of 0.731 was quoted while a different function was run.
 ### Attempt 4 — and ran it at library defaults
 
 The original run had grid-searched the baseline on the **train** split and saved
-the winners: `threshold=0.5, min_duration_ms=10, merge_gap_ms=50`. The re-runs
-called the function positionally — `detector(data, sr)` — and silently got the
-signature defaults: `0.7 / 30 / 20`.
+the three winning parameters. The re-runs called the function positionally —
+`detector(data, rate)` — and silently got the signature defaults, which differed
+from the tuned values on all three.
 
 The baseline arm was handicapped before a single event was matched. And because
 the original runner filtered unrecognised keyword arguments out with a
@@ -178,20 +178,20 @@ Each is generic, and each has a mechanism you can check for.
 
 ### A declared-but-unused constant is a live hazard
 
-A training script declared `SR = 22050` at the top and **never referenced it
-again** — the name appears exactly once in the file. The model was trained on
-audio at its native 48 kHz; the sample rate came from the file reader, not the
+A training script declared a resampling-rate constant at the top and **never
+referenced it again** — the name appears exactly once in the file. The model was
+trained on input at its native rate; the rate came from the file reader, not the
 constant.
 
 Later scripts read that constant as a statement of intent and helpfully
-resampled their input to 22050 before inference. The model got input it had
-never seen. Same model, same 499-event split, same matching function, same
+resampled their input to the declared rate before inference. The model got input
+it had never seen. Same model, same 499-event split, same matching function, same
 score threshold of 0.10:
 
 | Input | True positives | F1 |
 |---|---|---|
-| resampled to 22050 Hz | 215 | 0.539 |
-| native 48 kHz | **449** | **0.766** |
+| resampled to the declared rate | 215 | 0.539 |
+| native rate | **449** | **0.766** |
 
 A **2.1× difference in true positives**, from a constant that did nothing —
 holding the split, the matcher and the score threshold fixed, so the resampling
@@ -209,13 +209,14 @@ correctly computed.
 ### A label column that was not a label
 
 Four scripts used column 3 of the annotation rows as the class label. Column 3
-was **a frequency in Hz** — the row is `[id, start_ms, end_ms, f_mid, f_min,
-f_max, …]`. The result was **829 distinct "classes" over 829 examples**: an
-830-way softmax with one example each, and a `labels` field in every results
-file that was a list of frequencies presented as a taxonomy.
+was **a continuous measurement**, one of several numeric fields that follow the
+row's identifier and time bounds. The result was **829 distinct "classes" over
+829 examples**: an 830-way softmax with one example each, and a `labels` field in
+every results file that was a list of measurements presented as a taxonomy.
 
 The real taxonomy was **one file away**, in an adjacent annotation file in the
-same directory: 13 families and 74 labels, with a usable class distribution.
+same directory: a few dozen labels grouped into families, with a usable class
+distribution.
 
 > **Rule:** before using a column as a label, print its distinct-value count and
 > its five most common values. **If the number of unique values is close to the
@@ -323,8 +324,8 @@ like* a result. Given time, the output is quoted.
    | How the operating point was chosen | | |
    | Preprocessing (sample rate, caps, decimation) | | |
 
-10. **Truncate ground truth whenever you truncate input.** One script read the
-    first 180 s of each recording and scored against full-file annotations: 39.8%
+10. **Truncate ground truth whenever you truncate input.** One script read only
+    the first part of each input and scored against full-file annotations: 39.8%
     of ground-truth events were unreachable by construction, capping recall at
     0.602 while 0.312 was reported as an algorithmic result. Record every
     data-reduction decision in the results file.

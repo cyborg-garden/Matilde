@@ -57,7 +57,7 @@ signal available, and it misfires in *both* directions:
 | "Filter the label taxonomy from 41 families to 14 by a minimum-count threshold." | "Any data-selection threshold must be recorded, and the result shown at a second cut." | **General — but only the second sentence.** The taxonomy's identity stays; the rule about undocumented selection thresholds travels, and the counts travel with it as derived evidence (T3). This is the split described above, inside one sentence. |
 
 **T1 is the test the brief's hard case needs.** "Score every arm with the same
-matcher" reads as bioacoustics and is a general experimental-design rule; T1
+matcher" reads as one field's rule and is a general experimental-design rule; T1
 resolves it correctly and cheaply because it asks about the *mechanism*, not the
 *words*.
 
@@ -181,7 +181,7 @@ value is in the cases where it says *no* and the cases where it surprises you.
 | Corpus names, sites, per-recording labels, collaborator names. | T3 — hard block. |
 | Chat platform guild / channel / bot identifiers used by a scheduled job. | T3 — infrastructure identifiers, and they sit next to a credential location. Looks like inert config; is not. |
 | The specific date that was mistaken for a deadline, and who said it. | T3 — the *rule* about deadline provenance promoted; the incident stays. |
-| An archival corpus chosen as one study's field-condition arm. | T3 — a public archive's name becomes a particular when it identifies one study's unpublished design. Public provenance does not make it non-identifying. |
+| A public archive used as one arm of a study. | T3 — a public archive's name becomes a particular when it identifies one study's unpublished design. Public provenance does not make it non-identifying. |
 
 ### The case that changed the conclusion
 

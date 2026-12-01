@@ -32,7 +32,7 @@ A results JSON must carry:
       noticed the file lists differed.
 - [ ] **Every data-reduction decision**: duration caps, file caps, channel
       selection, decimation, resampling, frequency bounds, minimum-duration
-      filters. One script read the first 180 s of each recording and scored
+      filters. One script read only the first part of each input and scored
       against full-file annotations, making 39.8% of ground truth unreachable by
       construction — an engineering shortcut reported as an algorithmic result.
 - [ ] **The preprocessing configuration used at evaluation**, stated explicitly
