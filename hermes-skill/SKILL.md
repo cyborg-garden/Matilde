@@ -135,8 +135,8 @@ Verifying a finding against an open dataset (e.g. the bounded-sample MEG study,
 `matilde_study_create kind="meg_validation"`) produces a **measured number**, and
 a number from a tool is a *claim*, not a fact. The failure mode to guard against
 is accepting a wrong measurement because the pipeline ran without error — a study
-once reported a 15 ms "peak" (a stimulus artifact) and called a textbook M100
-`refuted`. The pipeline worked; the science was wrong.
+can report a "peak" that is really a stimulus artifact and call a textbook
+finding `refuted`. The pipeline works; the science is wrong.
 
 **Treat a result that contradicts a well-established finding as a red flag, not an
 answer.** A missing M100 in a dataset famous for it, a peak at an implausible
