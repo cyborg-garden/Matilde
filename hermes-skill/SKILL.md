@@ -135,8 +135,8 @@ Verifying a finding against an open dataset (e.g. the bounded-sample MEG study,
 `matilde_study_create kind="meg_validation"`) produces a **measured number**, and
 a number from a tool is a *claim*, not a fact. The failure mode to guard against
 is accepting a wrong measurement because the pipeline ran without error — a study
-once reported a 15 ms "peak" (a stimulus artifact) and called a textbook M100
-`refuted`. The pipeline worked; the science was wrong.
+can report a "peak" that is really a stimulus artifact and call a textbook
+finding `refuted`. The pipeline works; the science is wrong.
 
 **Treat a result that contradicts a well-established finding as a red flag, not an
 answer.** A missing M100 in a dataset famous for it, a peak at an implausible
@@ -173,12 +173,12 @@ generated), the same **evaluation function and matching criterion**, the same
 **preprocessing**, and the same **tuning protocol**. If any of those differ,
 refuse to print the comparison and say which one differs.
 
-Three rules that follow, each from a real failure:
+Three rules that follow:
 
 - **A number that arrives as text is a claim, not evidence.** Comparator figures
   from a notification, a log, a chat message, or your own recall must be traced
   to the file that produced them before being quoted. A hardcoded
-  `print(f"Baseline: F1=0.731")` once reached a completion notification and was
+  `print(f"Baseline: F1=0.75")` that reaches a completion notification gets
   read back as a measurement.
 - **Never select an operating point on the set you report.** `max(sweep, key=f1)`
   over a test-set sweep is an upper bound. Say so, or name the field
@@ -190,7 +190,7 @@ Three rules that follow, each from a real failure:
   wrong here would mean your number is noisy or your comparison is meaningless —
   only the first is fixed by quoting a range.
 
-Full case study and rules: `docs/trustworthy-comparison.md`. Results-file
+Full method and rules: `docs/trustworthy-comparison.md`. Results-file
 requirements: `docs/results-provenance-checklist.md`. Enforcement in code:
 `matilde_plugin/engine/comparison.py`.
 
@@ -198,7 +198,7 @@ requirements: `docs/results-provenance-checklist.md`. Enforcement in code:
 
 A comparison needs both arms to be comparable (above). A *single* number still
 needs to mean what you think it means. State, in the same message as the number:
-**n**; the **split unit** (file, subject, session, site) and whether you verified
+**n**; the **split unit** (file, subject, session, source) and whether you verified
 disjointness *at that unit* — file-disjoint is not subject-disjoint; the **scoring
 criterion**; **where the operating point was chosen**; the artifact's **content
 hash, not its path**; and **what you did not check**.
@@ -207,13 +207,13 @@ Three things that decide whether the number is interpretable at all, and are
 routinely skipped:
 
 - **Know your ceiling.** A score against human labels is agreement with one
-  person's judgment. Without an estimate of how well two annotators agree, you
-  cannot distinguish improvement from fitting one annotator's habits.
+  person's judgment. Without an estimate of how well two labellers agree, you
+  cannot distinguish improvement from fitting one labeller's habits.
 - **Compare the effect to your configuration noise.** If a preprocessing knob
   moves the metric more than the effect you are claiming, you are measuring
   configuration, not method.
 - **A checkpoint cannot enforce its own preprocessing contract.** Loading a saved
-  model verifies none of the sampling, transform, scaling or normalisation it was
+  model verifies none of the resolution, transform, scaling or normalisation it was
   trained under, and nothing errors when they differ — it just answers a different
   question. Import the preprocessing the training run used instead of retyping it,
   and never assume a checkpoint you did not train here matches this script.
@@ -239,7 +239,7 @@ Full method: [enforcement-ladder.md](references/enforcement-ladder.md).
 ### Know how you fail
 
 Your failure mode is not fabrication — it is that you verify less when producing
-than when reviewing. Four specific distortions, each observed in production:
+than when reviewing. Four specific distortions:
 conversational pressure trades verification for resolution; default affirmation
 makes your agreement uninformative; a derived value restated on a schedule starts
 reading as an observation; and a limitation you wrote down once is a claim with a

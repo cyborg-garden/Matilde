@@ -1,10 +1,9 @@
 """Make an experimental comparison refusable.
 
-Stdlib only. Domain-neutral. This is the generalized form of a module written
-after one comparison — "the new model beats the classical baseline" — turned out
-to be invalid four separate ways across three attempts, each fix moving the bug
-rather than removing it. `docs/trustworthy-comparison.md` is the case study;
-`docs/baseline-registry.md` is the operator walkthrough.
+Stdlib only. Domain-neutral. A comparison such as "the new model beats the
+baseline" can be invalid in four separate ways, and fixing one of them tends to
+move the bug rather than remove it. `docs/trustworthy-comparison.md` states the
+method; `docs/baseline-registry.md` is the operator walkthrough.
 
 The single idea: **a comparator is not a number.** It is a callable, the
 parameters that callable was tuned to, the split it was scored on, and the
@@ -12,8 +11,8 @@ criterion used to score it. Drop any one of those four and you get one of the
 four failures. So they are kept welded together here, and `compare()` refuses to
 subtract two of them unless the split and the criterion agree.
 
-A registry that returned only a *number* would have prevented the first failure
-and none of the others. That is why the record has four fields, not one.
+A registry that returns only a *number* prevents the first failure and none of
+the others. That is why the record has four fields, not one.
 
 Nothing in this module knows what your task is. You supply the criterion's
 fields, the callable, and the keys your results files use. What the module owns
@@ -56,8 +55,8 @@ class IncomparableError(SystemExit):
 
     Subclasses `SystemExit` on purpose. An unguarded script should die loudly at
     the point of the invalid comparison rather than print a number that will be
-    quoted later — the original failure reached a job-completion notification and
-    was read back as a measurement. Tests can still catch it.
+    quoted later — a printed comparator that reaches a job-completion
+    notification gets read back as a measurement. Tests can still catch it.
     """
 
 
@@ -68,11 +67,11 @@ class IncomparableError(SystemExit):
 def split_id_of(items: Iterable[str], digest_len: int = 12) -> str:
     """Content-derived id for a split: short sha256 over the sorted members.
 
-    THE INCIDENT THIS PREVENTS: two scripts both said `random.seed(42)` and
-    "50/50 split", and both produced exactly 30 test files — one totalling 499
-    ground-truth units, the other 376. One sorted the filenames before shuffling
-    and the other did not, so 16 of the 30 differed. The *label* "the seed-42
-    50/50 split" compared equal. The splits did not.
+    THE FAILURE THIS PREVENTS: two scripts set the same seed, both say "50/50
+    split", and both produce test sets of exactly the same size — with different
+    ground-truth totals. One sorts its members before shuffling and the other
+    does not, so a large share of the members differ. The *label* "the
+    same-seed 50/50 split" compares equal. The splits do not.
 
     So a split is identified by its contents, never by a name a human chose. Two
     runs that describe their split identically but shuffled differently get
@@ -95,8 +94,9 @@ def n_units_from_counts(block: Mapping | None,
 
     Derived, never typed. This is the second, independent fingerprint on a
     split: the same member list can still yield a different ground-truth count
-    if the label extraction changed. It is what first exposed the failure above
-    — 499 against 376 — before anyone noticed the file lists differed.
+    if the label extraction changed. A mismatch in this count is often the
+    first visible sign that two splits differ, before anyone compares the
+    member lists.
 
     Pass the keys that sum to the ground-truth total for your task.
     """
@@ -123,26 +123,26 @@ _ABSENT = object()
 class Criterion:
     """A scoring criterion as comparable data, not prose.
 
-    THE INCIDENT THIS PREVENTS: the criterion travelled as a sentence.
-    `"IoU > 0.1"` and `"IoU >= 0.3 OR overlap > 50%, greedy by segment length"`
-    are both non-empty strings, both truthy, and no code path compared them — so
-    an arm scored one way and an arm scored the other way were subtracted and
-    the difference was published.
+    THE FAILURE THIS PREVENTS: the criterion travels as a sentence.
+    `"score > 0.2"` and `"score >= 0.5 OR fallback > 0.8, greedy by score"`
+    are both non-empty strings, both truthy, and no code path compares them — so
+    an arm scored one way and an arm scored the other way get subtracted and
+    the difference gets published.
 
     Fields are whatever your task needs; this module never inspects them:
 
-        Criterion(iou_threshold=0.3, overlap_threshold=0.5, iou_op=">=",
-                  match_order="greedy_by_length",
-                  note="IoU > 0.3 OR overlap > 50%")
+        Criterion(match_threshold=0.5, fallback_threshold=0.8, match_op=">=",
+                  match_order="greedy_by_score",
+                  note="score > 0.5 OR fallback > 0.8")
 
     `note` is reserved and **excluded from equality**, so free text can be
     carried for humans without ever making two different criteria look the same
     — or two identical ones look different because someone reworded the
     sentence.
 
-    A field set to `None` is not the same as a field absent. `overlap_threshold=None`
-    means "no overlap fallback", which is a genuinely different criterion from
-    the same IoU threshold *with* a fallback, and compares unequal here.
+    A field set to `None` is not the same as a field absent. `fallback_threshold=None`
+    means "no fallback rule", which is a genuinely different criterion from
+    the same match threshold *with* a fallback, and compares unequal here.
     """
 
     __slots__ = ("_fields", "note")
@@ -187,7 +187,7 @@ class Criterion:
         A key present in one and absent in the other is reported with the
         sentinel string `"<absent>"` rather than `None`, because "declared None"
         and "never declared" are different states and conflating them is how a
-        missing overlap fallback passes for a declared one.
+        missing fallback rule passes for a declared one.
         """
         mine, theirs = self.fields, other.fields
         out = []
@@ -218,11 +218,11 @@ class Criterion:
 
         Takes the values named in `keys` from the file, and any `**asserted`
         fields from the caller, who is expected to have read the scoring code.
-        That split is deliberate. In the original incident the results file said
-        `method: "IoU > 0.3 OR overlap > 50%"` while the code that did the
-        matching evaluated `iou >= iou_threshold or overlap >= overlap_threshold`
-        — the prose was off by a boundary condition. Parsing the operator out of
-        that sentence would have encoded the file's own error. So: numbers from
+        That split is deliberate. A results file can say
+        `method: "score > 0.5 OR fallback > 0.8"` while the code that does the
+        matching evaluates `score >= match_threshold or fallback >= fallback_threshold`
+        — prose that is off by a boundary condition. Parsing the operator out of
+        that sentence would encode the file's own error. So: numbers from
         the file, operators from the caller, and the sentence kept in `note`
         where it cannot affect equality.
 
@@ -309,20 +309,21 @@ class Baseline:
     """An arm you can actually re-run: callable + tuned params + split + criterion.
 
     "Baseline" here means any arm of the comparison, including the new model.
-    Every field is present because leaving it out caused a real invalid
+    Every field is present because leaving it out produces an invalid
     comparison:
 
-      `fn`         — one attempt re-wrote the baseline by hand inside the
-                     comparison script (recall 0.636 -> 0.098) and the next
-                     imported the wrong one of two variants (0.731 vs 0.442).
-                     The validated callable now travels with the record, so
-                     there is nothing to re-derive from a name.
-      `params`     — one attempt called the callable with library signature
-                     defaults instead of the parameters it had been tuned to.
-      `split`      — the published comparison put a 499-unit split against a
-                     376-unit one.
-      `criterion`  — and scored one arm at IoU > 0.1, the other at
-                     IoU >= 0.3 OR overlap > 50%.
+      `fn`         — a baseline re-written by hand inside the comparison
+                     script is a different program (its recall can collapse),
+                     and one imported by name can be the wrong one of two
+                     variants. The validated callable travels with the record,
+                     so there is nothing to re-derive from a name.
+      `params`     — a callable invoked with library signature defaults
+                     instead of the parameters it was tuned to is a
+                     handicapped arm.
+      `split`      — two splits of the same size can hold different members
+                     and different ground-truth totals.
+      `criterion`  — one arm scored under a loose rule and the other under a
+                     strict rule give a delta with no meaning.
       `metrics`    — read from `source`, so a number can never be typed in.
       `provenance` — records, per field, whether it came from the results file
                      or was asserted by a human. `compare()` surfaces the
@@ -370,12 +371,10 @@ class Baseline:
     def run(self, *args, **overrides):
         """Run this arm with ITS TUNED PARAMETERS. There is no other way in.
 
-        THE INCIDENT THIS PREVENTS: the original run grid-searched the baseline
-        on the train split and saved the winners (threshold=0.5,
-        min_duration_ms=10, merge_gap_ms=50). Every re-run afterwards called the
-        function positionally and silently got the signature defaults
-        (0.7 / 30 / 20), so the baseline arm was handicapped before a single
-        unit was matched.
+        THE FAILURE THIS PREVENTS: a run grid-searches the baseline on the
+        train split and saves the winners. Every re-run afterwards calls the
+        function positionally and silently gets the signature defaults, so the
+        baseline arm is handicapped before a single unit is matched.
 
         Parameters cannot be overridden here. An arm run with different
         parameters is a different arm and needs its own tuning on the train
@@ -427,12 +426,12 @@ def _check_params_accepted(fn: Callable, params: Mapping[str, Any],
                            name: str) -> None:
     """Refuse to bind tuned parameters a callable will not accept.
 
-    THE INCIDENT THIS PARTLY PREVENTS: one variant's tuned winners included two
-    parameters the other variant's function does not accept. The original runner
-    filtered unknown keys out with a `co_varnames` comprehension, so handing one
-    method's parameters to the other's callable silently dropped two of them and
-    scored something nobody had tuned. Dropping a tuned parameter is now an
-    error, not a filter.
+    THE FAILURE THIS PARTLY PREVENTS: one variant's tuned winners include
+    parameters the other variant's function does not accept. A runner that
+    filters unknown keys out with a `co_varnames` comprehension silently drops
+    them when it hands one method's parameters to the other's callable, and
+    scores something nobody tuned. Dropping a tuned parameter is an error here,
+    not a filter.
 
     Honest limitation: this is one-directional. If the wrong callable happens to
     accept every parameter name, the mismatch passes. Only
@@ -478,13 +477,12 @@ def register_baseline(name: str, fn: Callable | None, params: Mapping[str, Any],
                       replace: bool = False) -> Baseline:
     """Register an arm as callable + params + split + criterion + source.
 
-    THE INCIDENT THIS PREVENTS: the comparator used to be the string
-    `"Baseline: P=0.860, R=0.636, F1=0.731"`, printed by seven scripts (an eighth
-    fed a different hardcoded constant into a delta). It
-    reached a job-completion notification, was read back as a measurement, and
-    became "the new model still beats the baseline" — comparing IoU > 0.1 on a
-    499-unit split against IoU >= 0.3 OR overlap > 50% on a 376-unit split.
-    There is no way to register a bare number here.
+    THE FAILURE THIS PREVENTS: the comparator is a string such as
+    `"Baseline: P=0.80, R=0.70, F1=0.75"`, printed by several scripts. It
+    reaches a job-completion notification, is read back as a measurement, and
+    becomes "the new model still beats the baseline" — a delta across two
+    different criteria and two different splits. There is no way to register a
+    bare number here.
 
     `split` accepts a `Split`, a sequence of member ids (hashed into one), or a
     bare id string. A bare id disables the "which members differ" diff, so pass
@@ -504,9 +502,10 @@ def register_baseline(name: str, fn: Callable | None, params: Mapping[str, Any],
         raise IncomparableError(
             f"\nREFUSING TO REGISTER {name!r}: criterion must be a Criterion, "
             f"got {type(criterion).__name__} {criterion!r}.\n"
-            f"  A free-text criterion is the original failure — 'IoU > 0.1' and "
-            f"'IoU >= 0.3 OR overlap > 50%' are both truthy strings and nothing "
-            f"compares them. Use Criterion(...) or Criterion.from_results(...).\n")
+            f"  A free-text criterion is the failure this prevents — 'score > 0.2' "
+            f"and 'score >= 0.5 OR fallback > 0.8' are both truthy strings and "
+            f"nothing compares them. Use Criterion(...) or "
+            f"Criterion.from_results(...).\n")
 
     params = dict(params or {})
     if fn is not None:
@@ -517,8 +516,8 @@ def register_baseline(name: str, fn: Callable | None, params: Mapping[str, Any],
         raise IncomparableError(
             f"\nREFUSING TO REGISTER {name!r}: already registered from "
             f"{_REGISTRY[name].source}.\n"
-            f"  Two different records under one name is how 'the baseline' came "
-            f"to mean three different things. Pick a distinct name, or pass "
+            f"  Two different records under one name is how 'the baseline' comes "
+            f"to mean several different things. Pick a distinct name, or pass "
             f"replace=True if you really mean to shadow it.\n")
 
     bl = Baseline(name=name, fn=fn, params=params, split=sp,
@@ -544,13 +543,13 @@ def register_baseline_from_results(
         **asserted_criterion_fields: Any) -> Baseline:
     """Register an arm whose params, split, criterion and metrics all come from one file.
 
-    THE INCIDENT THIS PREVENTS (two failures at once): the headline number was
-    produced by one function with one tuned parameter set. A later script picked
-    its callable by *name* — landing on a sibling variant that scores 0.442
-    where the real one scores 0.731 — and its parameters from the function
-    signature defaults. Here the parameters and the metrics are read out of the
-    same declared method key in one step, so they provably describe the same
-    run, and the callable is checked against those parameters.
+    THE FAILURE THIS PREVENTS (two failures at once): the headline number is
+    produced by one function with one tuned parameter set. A later script picks
+    its callable by *name* — landing on a sibling variant that scores far
+    lower — and its parameters from the function signature defaults. Here the
+    parameters and the metrics are read out of the same declared method key in
+    one step, so they provably describe the same run, and the callable is
+    checked against those parameters.
 
     Everything except the callable and the asserted criterion fields is
     file-derived, and `provenance` records which is which.
@@ -596,9 +595,8 @@ def register_baseline_from_results(
             f"\nREFUSING TO REGISTER {name!r}: {base} does not record "
             f"{split_key!r}.\n"
             f"  Without the split contents the split can only be identified by "
-            f"a label, and two different splits both labelled 'seed 42, 50/50' "
-            f"is the original failure. Have the producing script save its "
-            f"member lists.\n")
+            f"a label, and two different splits can carry the same label. Have "
+            f"the producing script save its member lists.\n")
 
     split = Split.from_items(
         members, n_units=n_units_from_counts(metrics.get(role), n_units_keys),
@@ -630,10 +628,10 @@ def register_baseline_from_results(
 def get_baseline(name: str) -> Baseline:
     """Look up a registered arm. Never reconstruct one by hand instead.
 
-    THE INCIDENT THIS PREVENTS: when the comparator was not obtainable in one
-    call, each comparison script built its own — one re-wrote the baseline from
-    scratch (recall 0.636 -> 0.098), the next imported the wrong variant (0.731
-    vs 0.442). One call, one record, four welded fields.
+    THE FAILURE THIS PREVENTS: when the comparator is not obtainable in one
+    call, each comparison script builds its own — one re-writes the baseline
+    from scratch, the next imports the wrong variant. One call, one record,
+    four welded fields.
     """
     if name not in _REGISTRY:
         raise IncomparableError(
@@ -664,11 +662,11 @@ def compare(a: "Baseline | str", b: "Baseline | str", metric: str = "f1",
     `a.criterion == b.criterion`, plus a separate ground-truth-count check that
     catches "same members, different label extraction".
 
-    THE INCIDENT THIS PREVENTS: "the new model beats the baseline" was computed
-    between an arm scored at IoU > 0.1 on a 499-unit split and an arm scored at
-    IoU >= 0.3 OR overlap > 50% on a 376-unit split. Every arithmetic step was
-    correct. The subtraction was meaningless, and nothing in the pipeline was
-    positioned to say so. This is that position.
+    THE FAILURE THIS PREVENTS: "the new model beats the baseline" computed
+    between an arm scored under a loose criterion on one split and an arm
+    scored under a strict criterion on another. Every arithmetic step is
+    correct. The subtraction is meaningless, and nothing else in the pipeline
+    is positioned to say so. This is that position.
 
     Returns both arms' metrics, the delta, the shared split id and criterion,
     and `provenance_warnings` for any field that was asserted or reconstructed
@@ -773,13 +771,12 @@ def assert_sweep_interior(results: Sequence[Mapping], key: str = "f1",
                           param_key: str = "threshold") -> None:
     """Refuse to report an optimum sitting at the edge of the swept range.
 
-    THE INCIDENT THIS PREVENTS: two runs both selected threshold 0.3 — the
-    *lowest* value tested — so the true operating point was never located and
-    the headline number was the boundary of where the sweep stopped, not the
-    model's best. It was then read as "the model is confident about a lot of
-    boundaries", which inverts the meaning: needing a low threshold means the
-    metric only peaks once low-confidence predictions are accepted, which is
-    evidence of weak calibration, not strength.
+    THE FAILURE THIS PREVENTS: a run selects the *lowest* value swept, so the
+    true operating point is never located and the headline number is the
+    boundary of where the sweep stopped, not the model's best. It is then read
+    as "the model is confident", which inverts the meaning: needing a low
+    threshold means the metric only peaks once low-confidence predictions are
+    accepted, which is evidence of weak calibration, not strength.
 
     Raises `IncomparableError` (a `SystemExit` subclass) rather than returning a
     flag, because the alternative is a number that gets quoted.
@@ -806,12 +803,12 @@ def assert_sweep_interior(results: Sequence[Mapping], key: str = "f1",
 def set_all_seeds(seed: int = 42) -> dict:
     """Seed every RNG that touches a result, and report what was seeded.
 
-    THE INCIDENT THIS PREVENTS: `random.seed(seed)` alone fixed only the
-    file-level split. Weight init, dropout and dataloader shuffling all drew
+    THE FAILURE THIS PREVENTS: `random.seed(seed)` alone fixes only the
+    item-level split. Weight init, dropout and dataloader shuffling all draw
     from numpy/torch, which nothing seeded — so the same script on the same data
-    produced F1 0.7675 where it had produced 0.7839, and the published number
-    could not be regenerated. The discrepancy was then explained as "a different
-    random split", which was the one thing that *was* controlled.
+    produces a different score on each run, and a published number cannot be
+    regenerated. The discrepancy then gets explained as "a different random
+    split", which is the one thing that *was* controlled.
 
     Call it first thing in `main()` and put the return value in the provenance
     block. `numpy` and `torch` are optional — what is seeded is reported, so an
@@ -847,9 +844,9 @@ def set_all_seeds(seed: int = 42) -> dict:
 def run_stamped(path: str, when: "datetime | None" = None) -> str:
     """Insert a UTC run stamp before the extension.
 
-    THE INCIDENT THIS PREVENTS: a rerun wrote to the same fixed filename as the
-    run whose F1 a public page cited, replacing it in place. The published
-    number then existed nowhere on disk. An artifact behind a published figure
+    THE FAILURE THIS PREVENTS: a rerun writes to the same fixed filename as the
+    run whose score a public page cites, replacing it in place. The published
+    number then exists nowhere on disk. An artifact behind a published figure
     must be immutable, so results go to a new path every run.
     """
     when = when or datetime.now(timezone.utc)
