@@ -8,20 +8,13 @@ name: sanitization-full-tree
 # re-scans the ENTIRE tree with both layers, fail-closed, using the canonical
 # gate in cyborg-garden/swarm-map (same pin as sanitization.yml).
 #
-# ON-DEMAND ONLY, for now — and that is a deliberate, temporary state:
-#   The deterministic layer has been verified clean across the whole tree. The
-#   SEMANTIC layer has never run over the full tree here, so nobody knows yet
-#   whether pre-existing content carries particulars. Turning on a nightly cron
-#   before that first audit would very likely produce a recurring red that no one
-#   has triaged, and a gate people learn to ignore is worse than no gate.
-#
-#   TO ENABLE THE NIGHTLY LANE: run this workflow manually once
-#   (Actions → sanitization-full-tree → Run workflow), triage whatever the
-#   semantic layer reports, then uncomment the `schedule:` block below.
+# Runs nightly and on demand. A red run means the tree carries something the
+# gate wants a human to read: triage it the same day, because a gate people
+# learn to ignore is worse than no gate.
 on:
   workflow_dispatch:
-  # schedule:
-  #   - cron: '17 9 * * *'   # daily, 09:17 UTC — see note above before enabling
+  schedule:
+    - cron: '17 9 * * *'   # daily, 09:17 UTC
 
 permissions:
   contents: read
