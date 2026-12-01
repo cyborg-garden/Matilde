@@ -5,10 +5,10 @@ document traces the path from `main` to a running container, names each place it
 breaks, and states the one thing that must happen **before** anyone closes the
 gap.
 
-It exists because of a specific finding: a correctness rule was correctly
-generalized, correctly promoted, and merged into this package — and the instance
-that had learned it then made the same mistake again, weeks later, in a new tool.
-The filter was not the problem. The delivery was.
+It exists because this path makes one failure easy: a correctness rule is
+correctly generalized, correctly promoted, and merged into this package — and the
+instance that learned it then makes the same mistake again, weeks later, in a new
+tool. The filter is not the problem. The delivery is.
 
 ---
 
@@ -18,17 +18,17 @@ An agent managed by HSM receives this package as a **use-case template**. The
 template declares its artifacts as pinned git sources — the skill from
 `hermes-skill/`, the plugin from `matilde_plugin/`, the SOUL from `docker/`.
 
-| # | Step | State observed 2026-08 |
+| # | Step | How it stays open |
 |---|---|---|
-| 1 | Rule merged to `main` | ✅ works — the comparison-validity rules landed here as [trustworthy-comparison.md](trustworthy-comparison.md) and a summary in the skill |
-| 2 | A release tag is cut | ❌ **not done.** The newest tag was six commits behind `main`, and the comparison work was in those six. |
-| 3 | The template registry's pin is bumped to the new tag | ❌ blocked by 2. The registry pins an exact tag; merging to `main` changes nothing until both this and 2 happen. |
-| 4 | The template is re-applied to each deployed agent | ❌ never run for this agent. Its skill directory was a hand copy, made once, then edited in place. |
+| 1 | Rule merged to `main` | Usually done — this is the step everyone watches. For example, the comparison-validity rules live here as [trustworthy-comparison.md](trustworthy-comparison.md) with a summary in the skill. |
+| 2 | A release tag is cut | Manual. The newest tag can sit several commits behind `main`, with the promoted rule in exactly those commits. |
+| 3 | The template registry's pin is bumped to the new tag | Blocked by 2. The registry pins an exact tag; merging to `main` changes nothing until both this and 2 happen. |
+| 4 | The template is re-applied to each deployed agent | Manual, per agent. An agent whose skill directory is a hand copy, made once and then edited in place, never receives it. |
 
 Four independent manual steps sit between "merged" and "the agent behaves
-differently," and **every one of them was open at the same time.** That is the
-whole explanation for the recurrence. Nobody skipped a lesson; the lesson was
-never delivered.
+differently," and **all of them can be open at the same time.** That is the
+whole explanation when a promoted lesson recurs. Nobody skipped the lesson; the
+lesson was never delivered.
 
 > **Corollary for anyone reporting on a promotion: "merged" is not "shipped," and
 > "shipped" is not "running."** These are three separate claims requiring three
@@ -64,8 +64,8 @@ re-apply always sets — the existing artifact directory is removed recursively 
 replaced with the fetched contents. It is not a merge and not a three-way update.
 
 **Re-applying against a hand-edited runtime deletes any file the runtime holds
-that the template does not** — including, in the observed case, the entire batch a
-promotion pass was harvesting. Reference documents that exist in no repository
+that the template does not** — including whatever a promotion pass has not
+harvested yet. Reference documents that exist in no repository
 anywhere are replaced by whatever the package currently ships, and nothing in the
 call reports what was lost.
 

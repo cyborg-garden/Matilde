@@ -172,10 +172,21 @@ _PARTICULAR_SHAPES = [
     ),
     (
         "raw-data-filename",
-        # Raw capture filenames routinely encode site + subject + date, which is
-        # the identifying material even when the derived metric is publishable.
+        # Raw capture filenames routinely encode site + subject + date.
         re.compile(r"\b[\w\-]*\d{4}[_\-]\d{2}[_\-]\d{2}[\w\-]*\.(?:wav|mp3|flac|edf|fif|nii|csv)\b"),
         "a raw data filename encoding a date",
+    ),
+    (
+        "measured-precision-value",
+        # A value below one written to three or more decimals reads as a
+        # measurement: a score, a delta, a rate. Measured values from an
+        # instance's study stay with the instance (docs/lesson-promotion-filter.md,
+        # T3); examples here use round synthetic numbers, which never need a
+        # third decimal. Shape only, so it cannot tell a private result from a
+        # public one: a figure from a published source carries the allow marker
+        # on its line.
+        re.compile(r"(?<![\w.])0\.\d{3,}(?![\d\w])"),
+        "a value written to measurement precision",
     ),
     (
         "chat-platform-snowflake",
@@ -185,6 +196,11 @@ _PARTICULAR_SHAPES = [
         "a chat-platform identifier",
     ),
 ]
+
+
+# Shapes checked in prose only. Test code legitimately writes tolerances and
+# physical constants to three decimals, so the shape carries no signal there.
+_PROSE_ONLY_SHAPES = {"measured-precision-value"}
 
 
 @pytest.mark.parametrize("label,pattern,why", _PARTICULAR_SHAPES, ids=[s[0] for s in _PARTICULAR_SHAPES])
@@ -198,7 +214,10 @@ def test_no_instance_particular_shapes(label, pattern, why):
     written in has a blind spot exactly where a careless edit lands.
     """
     hits = []
-    for path in _tracked_markdown() + _tracked_test_sources():
+    paths = _tracked_markdown()
+    if label not in _PROSE_ONLY_SHAPES:
+        paths = paths + _tracked_test_sources()
+    for path in paths:
         for n, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
             if _ALLOW_MARKER in line:
                 continue
@@ -222,6 +241,7 @@ def test_particular_shape_patterns_actually_match():
         # promoted from -- inside the positive control for the leak detector,
         # under a docstring asserting the strings are synthetic. The scan below
         # only walked tracked *.md, so nothing caught it.
+        "measured-precision-value": "the score fell to 0.123 on rerun",  # leak-scan: synthetic
         "chat-platform-snowflake": "channel 1000000000000000001 was used",  # leak-scan: synthetic
     }
     for label, pattern, _why in _PARTICULAR_SHAPES:

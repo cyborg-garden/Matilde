@@ -51,10 +51,10 @@ signal available, and it misfires in *both* directions:
 | Rule as written | Substituted | Verdict |
 |---|---|---|
 | "Score every arm of the comparison with the same matcher — one arm counted a single-sample overlap as a hit." | "Score every arm with the same evaluation function." | **General.** The mechanism — a more permissive scorer inflates the arm it is applied to — never mentioned the domain. The domain words were noise. |
-| "Look at your spectrograms before reporting a segmentation number." | "Look at your figures before reporting a number derived from them." | **General.** Sounds maximally domain-bound; the mechanism ("a result you have never viewed is a number, not an observation") is universal. |
+| "Look at your plots before reporting a number read off them." | "Look at your figures before reporting a number derived from them." | **General.** Sounds maximally domain-bound; the mechanism ("a result you have never viewed is a number, not an observation") is universal. |
 | "The guard fires after training and before the result writes, so a refusal discards the whole run and produces nothing." | "A guard whose refusal discards the work costs a run, not a report." | **General.** A hyper-specific artifact carrying a fully general rule about where in a pipeline a check belongs. |
 | "The identifier is at the fifth underscore-delimited position of the filename." | "The identifier is parseable from the filename." | **Specific.** The substituted form is content-free; all the value was in the parsing recipe. |
-| "Filter the label taxonomy from 41 families to 14 by a minimum-count threshold." | "Any data-selection threshold must be recorded, and the result shown at a second cut." | **General — but only the second sentence.** The taxonomy's identity stays; the rule about undocumented selection thresholds travels, and the counts travel with it as derived evidence (T3). This is the split described above, inside one sentence. |
+| "Filter the label taxonomy down to its most frequent classes by a minimum-count threshold." | "Any data-selection threshold must be recorded, and the result shown at a second cut." | **General — but only the second sentence.** The taxonomy's identity and its counts stay; the rule about undocumented selection thresholds travels. This is the split described above, inside one sentence. |
 
 **T1 is the test the brief's hard case needs.** "Score every arm with the same
 matcher" reads as one field's rule and is a general experimental-design rule; T1
@@ -93,17 +93,18 @@ Two conditions, both required:
    promotion doctrine — *the act of generalizing is the proof that nothing
    leaked* — restated as a test.
 2. **The evidence must survive sanitization and still be believable.** Evidence
-   is what makes a rule stick rather than read as a platitude, so it should come
-   along. It comes along **reduced to derived quantities and structural shapes**.
+   is what makes a rule stick instead of reading as a platitude, so it should
+   come along. It comes along **reduced to its structural shape**: what kind of
+   thing went wrong, in which direction, and roughly how badly.
 
 What that reduction looks like in practice:
 
 | Instance evidence | What travels | What stays |
 |---|---|---|
-| "4 of 12 test subject IDs also appear in training: *(four identifiers)*." | "4 of 12 test subjects also appeared in training." | The identifiers. |
-| "*(a recording filename)* is in train and *(a near-identical recording filename)* is in test — the annotator's own filename says they are the same individual." | "Two files the annotator's own naming marked as the same individual landed on opposite sides of the split." | The filenames. They encode site, subject and date; they are the raw material, not a derived metric. |
-| "A hop-length/normalisation mismatch dropped F1 from 0.826 to 0.595 on identical data." | The whole thing. Derived metrics are publishable; nothing here identifies anyone. | Nothing. |
-| "`print(f\"Baseline: F1=0.731\")` reached a completion notification and was read back as a measurement." | The whole thing. A code shape is not a particular. | Nothing. |
+| A list of test-subject identifiers that also appear in training. | "Some test subjects also appeared in training." | The identifiers, and the count. |
+| Two named files that the annotator's own naming marks as the same subject, one in train and one in test. | "Two files the annotator's own naming marked as the same subject landed on opposite sides of the split." | The filenames. They encode where, who and when; they are raw material. |
+| A preprocessing mismatch that dropped a score from one exact value to another on identical data. | "A preprocessing mismatch moved the score more than the effect being claimed, on identical data." | Both scores. |
+| A print statement with a literal score in it that reached a notification and was read back as a measurement. | The code shape: an f-string with no interpolation. | The literal value. |
 | "The threshold was tuned on the test set for the *(named)* corpus at *(named site)*." | "The threshold was tuned on the reported set." | The corpus name and the site. |
 
 **The useful discovery is that T3 makes privacy and generality the same test.** A
@@ -116,8 +117,22 @@ Hard constraint, non-negotiable, no override path: this package is public.
 Nothing promoted may carry a collaborator or participant name, an unpublished
 dataset's specifics, a raw data filename, a site or location label, a private
 filesystem path, or an infrastructure identifier (channel, guild, bot, account).
-Derived metrics — scores, deltas, counts, confusion structure — are publishable
-and should be kept, because they are what makes a rule believable.
+
+**Measured values stay with the instance too.** Scores, deltas, counts, split
+sizes, tuned parameter values and seeds from a study that has not been published
+do not travel, however anonymous each one looks alone. Three reasons:
+
+- **A set of exact figures is a fingerprint.** Anyone who has seen the study
+  recognises it from its numbers, with no name attached.
+- **They are not the package's to release.** Results before publication belong
+  to the people running the study, and so does the news that an early run of it
+  was wrong.
+- **The rule does not need them.** If a lesson only convinces with its original
+  numbers, T1 has already failed.
+
+When an example needs numbers, write synthetic ones: round, internally
+consistent, and labelled as an illustration. The full write-up, with every real
+figure, belongs in the instance's own private repository.
 
 ### T4 — Recurrence, or a mechanism that predicts it
 
@@ -127,11 +142,10 @@ promotion by demonstrating that writing it down locally was not enough. Promote
 if **either**:
 
 **(a) It recurred after it had already been written down.** This is the strongest
-possible evidence, and it is common. One instance recorded the same
-comparison-validity error three times in five weeks; the third occurrence
-happened five days after the second was written up, in a new tool with its own
-scoring loop, precisely because the lesson lived in prose that the new tool's
-author never read. Prose in one instance demonstrably did not hold. That is an
+possible evidence, and it is common. An instance can record the same
+comparison-validity error, write it up, and make it again days later in a new
+tool with its own scoring loop, because the lesson lives in prose that the new
+tool's author never read. Prose in one instance demonstrably did not hold. That is an
 argument for shipping it where every instance gets it.
 
 **(b) The write-up names a structural asymmetry that guarantees it will not
@@ -149,33 +163,34 @@ when it happens again — and note that it happening again is itself the finding
 
 ## Worked verdicts
 
-Run against one instance's accumulated material, kept here because a filter's
-value is in the cases where it says *no* and the cases where it surprises you.
+Typical verdicts, kept here because a filter's value is in the cases where it
+says *no* and the cases where it surprises you.
 
 ### Promoted
 
 | Rule | Passed on |
 |---|---|
-| An optional guard is documentation; enforcement has three rungs (available / default / gated). | T4(a) — the guards existed, were imported, and four of five were not called. |
+| An optional guard is documentation; enforcement has three rungs (available / default / gated). | T4(a) — guards that exist and are imported, and mostly never called. |
 | A guard should cost a report, not a run. | T1 — a scheduling rule about checks, stated via one script. |
 | Running a guard's own tests proves the guard works, not that anything invoked it. | T4(b) — the conflation is invisible until something bypasses the guard. |
 | Your metric's ceiling is the reliability of your ground truth. | T2 — changes what any human-labelled evaluation can conclude. |
 | Report the metric-versus-tolerance curve, not a single operating point. | T1 — "tolerance" substitutes cleanly for any matching-slack parameter. |
 | Leakage has a **unit**; disjointness at the file level is not disjointness at the subject level. | T1, and it extends a limitation the package already documents. |
-| If a configuration knob moves the metric more than the effect you are claiming, you are measuring configuration. | T1 — the magnitudes are derived metrics and travel intact. |
-| Per-artifact validation is structurally blind to reversals across runs; diff against the previous run first. | T4(a) — a validation pass returned a clean verdict on a run whose headline conclusion had reversed. |
+| If a configuration knob moves the metric more than the effect you are claiming, you are measuring configuration. | T1 — "knob" and "effect" substitute cleanly; the magnitudes stay behind. |
+| Per-artifact validation is structurally blind to reversals across runs; diff against the previous run first. | T4(a) — a validation pass can return a clean verdict on a run whose headline conclusion has reversed. |
 | Conversational pressure shifts attention from verification to resolution. | T4(b) — resolution and verification compete for the same capacity. |
 | Default affirmation makes agreement uninformative. | T4(b) — the agreement sounds identical whether the idea is good or bad, so it cannot be checked. |
-| A mentioned date is not a deadline until it can name who set it, what type it is, and what is owed. | T4(a) — three occurrences of a derived value acquiring unearned authority. |
+| A mentioned date is not a deadline until it can name who set it, what type it is, and what is owed. | T4(a) — a derived value keeps acquiring unearned authority. |
 | A stated limitation is a claim with a date on it. | T4(b) — the silence asymmetry above. |
-| Repetition launders inference into observation; restate the derivation with the number. | T4(a) — three occurrences in five weeks. |
-| When a check's negative result is load-bearing, first prove the check can return a positive. | T4(a) — an unmatched glob aborted a command, and the empty result was published as verified absence. |
+| Repetition launders inference into observation; restate the derivation with the number. | T4(a) — it recurs after being written down. |
+| When a check's negative result is load-bearing, first prove the check can return a positive. | T4(a) — an unmatched glob aborts a command, and the empty result is published as verified absence. |
 
 ### Kept local
 
 | Material | Failed on |
 |---|---|
-| The taxonomy's identity and the specific class filter — *which* taxonomy, and which classes it kept. The raw counts are derived quantities and travel with the rule under T3, as its evidence. | T1 — the filter itself substitutes to a truism; only the "record your selection threshold" rule travels (promoted as E5 in `hermes-skill/references/evaluation-validity.md`). |
+| The taxonomy's identity and the specific class filter — *which* taxonomy, which classes it kept, and how many. | T1 — the filter itself substitutes to a truism; only the "record your selection threshold" rule travels (promoted as E5 in `hermes-skill/references/evaluation-validity.md`). |
+| The study's measured values: scores, deltas, counts, split sizes, tuned parameters, seeds. | T3 — a set of exact figures identifies the study, and unpublished results are the study's to release. The shape of the failure travels; the numbers do not. |
 | Identifier parsing from filenames. | T1 — the recipe *is* the content, and the filenames are raw material anyway. |
 | Script paths, flags and per-tool evaluation entry points. | T2 — unusable outside the instance. |
 | Corpus names, sites, per-recording labels, collaborator names. | T3 — hard block. |
@@ -185,17 +200,17 @@ value is in the cases where it says *no* and the cases where it surprises you.
 
 ### The case that changed the conclusion
 
-"Score every arm of a comparison with the same matcher" passes every test — and
-**was already promoted**, before this pass ran. It is in the package as
-[trustworthy-comparison.md](trustworthy-comparison.md), and it is summarised in
-the skill.
+"Score every arm of a comparison with the same matcher" passes every test. It
+is in the package as [trustworthy-comparison.md](trustworthy-comparison.md), and
+it is summarised in the skill.
 
-The instance then made the error again, in a new tool, weeks later.
+An instance can still make the error again, in a new tool, weeks after the rule
+shipped.
 
-The filter was not the bottleneck. The rule had already cleared it, been
-generalized well, and shipped. What failed is that the instance's runtime never
-received the package version, because deployment was a hand copy that had drifted
-in both directions from the repository.
+In that case the filter is not the bottleneck. The rule cleared it, was
+generalized well, and shipped. What fails is that the instance's runtime never
+receives the package version, because deployment is a hand copy that drifts in
+both directions from the repository.
 
 **So: a filter is necessary and it is not sufficient.** Promotion that does not
 reach a runtime is a rung-1 control — available, not enforced — which is exactly
@@ -214,8 +229,8 @@ the process, not as someone else's problem. See
    never saw, and misses content the repository has.
 2. **Split into rules.** One claim per line. Do not promote files.
 3. **Run T1 → T4** on each rule, cheapest first.
-4. **Sanitize the evidence**, per T3. Reduce to derived quantities and structural
-   shapes.
+4. **Sanitize the evidence**, per T3. Reduce to structural shapes; leave every
+   measured value with the instance.
 5. **Write it where it will be loaded**, not merely where it will be stored — see
    below.
 6. **Run the gate.** `python3 scripts/check_sanitization.py --full-tree`, plus

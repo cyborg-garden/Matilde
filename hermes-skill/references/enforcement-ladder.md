@@ -1,8 +1,7 @@
 # The enforcement ladder
 
-> Promoted from an instance, 2026-08. Every rule here exists because something
-> specific went wrong, and in several cases it went wrong *after* the lesson had
-> already been written down. That second part is the point.
+> Every rule here addresses a way things go wrong, and several of them go wrong
+> *after* the lesson is already written down. That second part is the point.
 
 The package already documents a large number of correctness rules and ships
 functions that implement several of them —
@@ -15,32 +14,31 @@ none of those ask: **does anything make you use them?**
 
 ## A guard invoked by choice is not a guard
 
-An instance's analysis repository shipped five correctness guards — seed setting,
-stamped output paths, a sweep-interior assertion, a baseline loader, and a
-comparison function that refuses non-comparable arms. Each one had been written
-in response to a specific past failure.
+Take an analysis repository that ships a set of correctness guards — seed
+setting, stamped output paths, a sweep-interior assertion, a baseline loader, and
+a comparison function that refuses non-comparable arms. Each one was written in
+response to a past failure.
 
-The newest analysis script imported that module and called **one of the five**.
+A new analysis script imports that module and calls **only one of them**.
 
-Each of the four it skipped reproduced exactly the failure it had been written to
-prevent:
+Each guard it skips reproduces exactly the failure it was written to prevent:
 
-| Skipped | What happened |
+| Skipped | What happens |
 |---|---|
-| Load the registered baseline | The baseline arm was re-fit from scratch and collapsed from 0.721 to 0.424. Fifth occurrence of this specific loop. |
-| The comparison function | The resulting mismatched delta was emitted rather than refused. |
-| The sweep-interior assertion | The reported optimum sat at the floor of the swept grid. |
-| Stamped output | Output went to a fixed filename, so the run cannot be distinguished from its predecessors. |
+| Load the registered baseline | The baseline arm is re-fit from scratch and its score collapses. |
+| The comparison function | The resulting mismatched delta is emitted rather than refused. |
+| The sweep-interior assertion | The reported optimum sits at the floor of the swept grid. |
+| Stamped output | Output goes to a fixed filename, so the run cannot be distinguished from its predecessors. |
 
-A test that would have caught the first one existed in the same repository. No CI
-ran it.
+A test that would catch the first one can exist in the same repository and still
+change nothing, if no CI runs it.
 
 **A guard invoked by choice is not a guard — it is a comment with an import
 statement.** It carries all the reassurance of enforcement and none of the
 effect, which makes it *worse* than an absent guard, because its presence is read
-as coverage. The auditor's first reaction on finding the guard module was relief;
-that relief consumed the suspicion that would have gone into checking whether
-anything called it.
+as coverage. The natural first reaction on finding a guard module is relief, and
+that relief consumes the suspicion that would have gone into checking whether
+anything calls it.
 
 ### The test
 
@@ -63,15 +61,15 @@ reset, or a contributor who has never read the README. All three occur routinely
 
 ## Two ways rung 3 fails to arrive even after you build it
 
-Both found while auditing the very change that was supposed to deliver rung 3.
+Both show up in the very change that is supposed to deliver rung 3.
 
 ### 1. CI without branch protection is still rung 2
 
-A repository gained its first CI workflow. Its default branch was unprotected —
-no required checks, no push restriction. A red build did not block a merge and
-nothing stopped a direct push.
+A repository gains its first CI workflow. Its default branch is unprotected —
+no required checks, no push restriction. A red build does not block a merge and
+nothing stops a direct push.
 
-The workflow file was the visible half of the work. The invisible half is a
+The workflow file is the visible half of the work. The invisible half is a
 repository *setting* that no file in any diff can turn on, so it does not arrive
 as a side effect of merging the workflow.
 
@@ -83,16 +81,17 @@ This package is candid about being in exactly this position: see
 branch-protected. Convention-enforced is rung 2. Knowing which rung you are on is
 the requirement; pretending you are on rung 3 is the failure.
 
-*(Verifying this required care: "the branch is not protected" is a negative
-result. It was checked against a positive control — the same query run against a
+*(Verifying this takes care: "the branch is not protected" is a negative
+result. Check it against a positive control — the same query run against a
 known-protected repository — because a query that silently returns nothing and a
 true absence look identical. See [below](#prove-a-negative-check-can-return-a-positive).)*
 
 ### 2. A guard in CI cannot detect code that never calls it
 
-The same change claimed its test suite "would have caught" the incident that
-motivated it. It would not have. The offending script bypassed the guard module
-entirely, so the guard's own tests were never reached.
+A change that puts a guard's tests into CI is easy to describe as one that "would
+have caught" the failure that motivated it. It would not have, if the offending
+script bypassed the guard module entirely: the guard's own tests are never
+reached.
 
 Running a guard's tests proves **the guard works**. It says nothing about whether
 anything **invoked** it. These are different claims and they are very easy to
@@ -106,14 +105,14 @@ is "this tests the guard," not "this would have caught it."
 
 ## A guard should cost a report, not a run
 
-The sweep-interior assertion was worse than unused: it ran at the wrong moment.
-It fired *after* training and *before* the results file was written, so a refusal
-discarded the entire compute run and produced no artifact at all. Three
-iterations of widening the swept range each cost a full run and left nothing
-behind.
+A guard can be worse than unused: it can run at the wrong moment. A
+sweep-interior assertion that fires *after* training and *before* the results
+file is written discards the entire compute run on refusal and produces no
+artifact at all. Each iteration of widening the swept range then costs a full run
+and leaves nothing behind.
 
 That makes not calling the guard the cheapest way to make progress — which is
-precisely what the next script did.
+precisely what the next script will do.
 
 > **Write the artifact first, then assert, then mark the artifact failed.**
 
@@ -128,16 +127,16 @@ decision about incentives, not a detail of control flow.
 Absence is the one answer that a broken check and a true finding produce
 identically.
 
-An audit ran a shell check for a file, got nothing, and published a strong claim
-built on that absence — "the repository is now the only copy." The file existed.
-Under `zsh`, an unmatched glob **aborts the whole command before it runs**, so
-the fallback branch fired without the check ever having looked. The denial was
-never tested.
+For example: an audit runs a shell check for a file, gets nothing, and publishes
+a strong claim built on that absence — "the repository is now the only copy." The
+file exists. Under `zsh`, an unmatched glob **aborts the whole command before it
+runs**, so the fallback branch fires without the check ever having looked. The
+denial was never tested.
 
-The same rule caught a second thing in the same audit: a split-intersection check
-returning zero looked like proof of no leakage — but it returned zero for the
-*known-leaky* run too. It needed a planted-overlap control to demonstrate it
-could ever return non-zero.
+The same rule applies to a split-intersection check. A result of zero looks like
+proof of no leakage — but if the check also returns zero for a run known to be
+leaky, it proves nothing. It needs a planted-overlap control to demonstrate it
+can ever return non-zero.
 
 > **When a check's negative result is load-bearing, first prove the check can
 > produce a positive.** Plant a positive control. This is not pedantry; it is the
