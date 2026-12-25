@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# instance-setup.sh — idempotent bootstrap for a {{PACKAGE_NAME}} Hermes instance.
+# instance-setup.sh — idempotent bootstrap for a Matilde Hermes instance.
 #
 # Wires the shared package into a Hermes instance's data directory (HERMES_HOME)
 # WITHOUT baking anything into the image: it clones/updates the code, seeds a
@@ -10,14 +10,15 @@
 # Usage — run host-side against the mounted data dir:
 #   HERMES_HOME=/path/to/your/datadir bash docker/instance-setup.sh
 # or inside a running container:
-#   docker exec <container> bash /opt/data/{{PACKAGE_DIR}}/docker/instance-setup.sh
+#   docker exec <container> bash /opt/data/Matilde/docker/instance-setup.sh
 #
 # Environment variables (all optional — defaults shown):
 #   HERMES_HOME          Path to the agent's data dir.   Default: /opt/data
 #   PACKAGE_REPO_URL     Git URL of this package repo.   Default: see REPO_URL below
 #
 # Safe to re-run at any time. It NEVER overwrites content you own — your SOUL.md,
-# your skills, and your engagement data are left untouched.
+# your skills, and your engagement data are left untouched. Managed cron
+# scripts are refreshed from the package.
 #
 # This is deliberately NOT a container ENTRYPOINT. The base image runs s6-overlay
 # (/init as PID 1); overriding the entrypoint breaks init and privilege drop.
@@ -29,17 +30,10 @@ set -euo pipefail
 # ── Config ────────────────────────────────────────────────────────────
 DATA_DIR="${HERMES_HOME:-${1:-/opt/data}}"
 
-# {{PLACEHOLDER: Set the canonical Git URL for your package repo.}}
-REPO_URL="${PACKAGE_REPO_URL:-https://github.com/{{GITHUB_ORG}}/{{PACKAGE_REPO}}.git}"
-
-# {{PLACEHOLDER: Set the directory name the package clones into under DATA_DIR.}}
-PACKAGE_DIR="{{PACKAGE_DIR}}"
-
-# {{PLACEHOLDER: Set the Hermes skill name (used as the skills/ subdirectory name).}}
-SKILL_NAME="{{SKILL_NAME}}"
-
-# {{PLACEHOLDER: Set the Hermes plugin name (must match the key in config.yaml).}}
-PLUGIN_NAME="{{PLUGIN_NAME}}"
+REPO_URL="${PACKAGE_REPO_URL:-https://github.com/cyborg-garden/Matilde.git}"
+PACKAGE_DIR="Matilde"
+SKILL_NAME="matilde"
+PLUGIN_NAME="matilde"
 
 PKG_DIR="$DATA_DIR/$PACKAGE_DIR"
 
@@ -81,7 +75,21 @@ else
   echo "[${PACKAGE_DIR}-setup] skills/$SKILL_NAME/SKILL.md exists — left untouched"
 fi
 
-# ── 4. Plugin ─────────────────────────────────────────────────────────
+# ── 4. Cron scripts ─────────────────────────────────────────────────────────
+# Install managed cron scripts inside the scheduler's trusted scripts directory.
+mkdir -p "$DATA_DIR/scripts"
+for script in "$PKG_DIR"/scripts/cron_*.py; do
+  [ -f "$script" ] || continue
+  destination="$DATA_DIR/scripts/${script##*/}"
+  # Rename a completed copy into place so a tick cannot read a partial script.
+  pending=$(mktemp "$DATA_DIR/scripts/.cron-install.XXXXXX")
+  if ! install -m 0644 "$script" "$pending" || ! mv -f "$pending" "$destination"; then
+    rm -f "$pending"
+    exit 1
+  fi
+done
+
+# ── 5. Plugin ─────────────────────────────────────────────────────────
 # Plugin enablement lives in config.yaml. This script does not edit it
 # automatically — your harness manager owns the config. We check and report.
 CFG="$DATA_DIR/config.yaml"
