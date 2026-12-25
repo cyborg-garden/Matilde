@@ -17,7 +17,8 @@
 #   PACKAGE_REPO_URL     Git URL of this package repo.   Default: see REPO_URL below
 #
 # Safe to re-run at any time. It NEVER overwrites content you own — your SOUL.md,
-# your skills, and your engagement data are left untouched.
+# your skills, and your engagement data are left untouched. Managed cron
+# scripts are refreshed from the package.
 #
 # This is deliberately NOT a container ENTRYPOINT. The base image runs s6-overlay
 # (/init as PID 1); overriding the entrypoint breaks init and privilege drop.
@@ -81,7 +82,21 @@ else
   echo "[${PACKAGE_DIR}-setup] skills/$SKILL_NAME/SKILL.md exists — left untouched"
 fi
 
-# ── 4. Plugin ─────────────────────────────────────────────────────────
+# ── 4. Cron scripts ─────────────────────────────────────────────────────────
+# Install managed cron scripts inside the scheduler's trusted scripts directory.
+mkdir -p "$DATA_DIR/scripts"
+for script in "$PKG_DIR"/scripts/cron_*.py; do
+  [ -f "$script" ] || continue
+  destination="$DATA_DIR/scripts/${script##*/}"
+  # Rename a completed copy into place so a tick cannot read a partial script.
+  pending=$(mktemp "$DATA_DIR/scripts/.cron-install.XXXXXX")
+  if ! install -m 0644 "$script" "$pending" || ! mv -f "$pending" "$destination"; then
+    rm -f "$pending"
+    exit 1
+  fi
+done
+
+# ── 5. Plugin ─────────────────────────────────────────────────────────
 # Plugin enablement lives in config.yaml. This script does not edit it
 # automatically — your harness manager owns the config. We check and report.
 CFG="$DATA_DIR/config.yaml"
