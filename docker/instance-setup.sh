@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# instance-setup.sh — idempotent bootstrap for a Matilde Hermes instance.
+# instance-setup.sh — idempotent bootstrap for a {{PACKAGE_NAME}} Hermes instance.
 #
 # Wires the shared package into a Hermes instance's data directory (HERMES_HOME)
 # WITHOUT baking anything into the image: it clones/updates the code, seeds a
@@ -10,7 +10,7 @@
 # Usage — run host-side against the mounted data dir:
 #   HERMES_HOME=/path/to/your/datadir bash docker/instance-setup.sh
 # or inside a running container:
-#   docker exec <container> bash /opt/data/Matilde/docker/instance-setup.sh
+#   docker exec <container> bash /opt/data/{{PACKAGE_DIR}}/docker/instance-setup.sh
 #
 # Environment variables (all optional — defaults shown):
 #   HERMES_HOME          Path to the agent's data dir.   Default: /opt/data
@@ -30,10 +30,17 @@ set -euo pipefail
 # ── Config ────────────────────────────────────────────────────────────
 DATA_DIR="${HERMES_HOME:-${1:-/opt/data}}"
 
-REPO_URL="${PACKAGE_REPO_URL:-https://github.com/cyborg-garden/Matilde.git}"
-PACKAGE_DIR="Matilde"
-SKILL_NAME="matilde"
-PLUGIN_NAME="matilde"
+# {{PLACEHOLDER: Set the canonical Git URL for your package repo.}}
+REPO_URL="${PACKAGE_REPO_URL:-https://github.com/{{GITHUB_ORG}}/{{PACKAGE_REPO}}.git}"
+
+# {{PLACEHOLDER: Set the directory name the package clones into under DATA_DIR.}}
+PACKAGE_DIR="{{PACKAGE_DIR}}"
+
+# {{PLACEHOLDER: Set the Hermes skill name (used as the skills/ subdirectory name).}}
+SKILL_NAME="{{SKILL_NAME}}"
+
+# {{PLACEHOLDER: Set the Hermes plugin name (must match the key in config.yaml).}}
+PLUGIN_NAME="{{PLUGIN_NAME}}"
 
 PKG_DIR="$DATA_DIR/$PACKAGE_DIR"
 

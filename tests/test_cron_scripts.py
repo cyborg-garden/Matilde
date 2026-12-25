@@ -239,6 +239,20 @@ def test_staleness_thresholds(cron, days, prefix):
 def test_setup_installs_and_updates_only_managed_cron_files(tmp_path):
     home = tmp_path / "home"
     source_repo = tmp_path / "package"
+    setup_template = (ROOT / "docker" / "instance-setup.sh").read_text(encoding="utf-8")
+    assert 'PACKAGE_DIR="{{PACKAGE_DIR}}"' in setup_template
+    substitutions = {
+        "PACKAGE_DIR": "custom-checkout",
+        "PACKAGE_NAME": "Fixture package",
+        "GITHUB_ORG": "example",
+        "PACKAGE_REPO": "fixture-package",
+        "SKILL_NAME": "fixture-skill",
+        "PLUGIN_NAME": "fixture-plugin",
+    }
+    for key, value in substitutions.items():
+        setup_template = setup_template.replace("{{" + key + "}}", value)
+    setup = tmp_path / "instance-setup.sh"
+    setup.write_text(setup_template, encoding="utf-8")
     shutil.copytree(ROOT / "docker", source_repo / "docker")
     shutil.copytree(ROOT / "hermes-skill", source_repo / "hermes-skill")
     (source_repo / "scripts").mkdir()
@@ -262,8 +276,8 @@ def test_setup_installs_and_updates_only_managed_cron_files(tmp_path):
 
     commit_package()
     for run in range(2):
-        subprocess.run(["bash", str(ROOT / "docker" / "instance-setup.sh")],
-                       env=env, check=True, capture_output=True)
+        subprocess.run(["bash", str(setup)], env=env, check=True, capture_output=True)
+        assert (home / "custom-checkout" / ".git").is_dir()
         for source in (source_repo / "scripts").glob("cron_*.py"):
             installed = home / "scripts" / source.name
             assert not installed.is_symlink()

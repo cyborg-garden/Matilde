@@ -1,7 +1,8 @@
 # Script-only cron jobs
 
-Run `docker/instance-setup.sh` against the instance data directory to install
-the package's `cron_*.py` files under `$HERMES_HOME/scripts/`. Rerun setup after
+After the instance setup template has been configured for your deployment, run
+`docker/instance-setup.sh` against the instance data directory to install the
+package's `cron_*.py` files under `$HERMES_HOME/scripts/`. Rerun setup after
 package updates. Then edit the existing jobs by ID in the instance so their
 schedules and delivery destinations stay in place:
 
