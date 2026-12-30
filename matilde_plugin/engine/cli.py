@@ -21,7 +21,7 @@ import os
 import sys
 from typing import Callable, Optional
 
-from .citations import Reference, verify_reference
+from .citations import BibliographyVerifier, Reference, verify_reference
 from .parsing import parse_bibtex, parse_dois
 
 _VERDICT_MARK = {
@@ -42,7 +42,7 @@ def load_references(text: str, hint: str = "") -> list:
     return parse_dois(text)
 
 
-def _format_text(results: list) -> str:
+def _format_text(results: list, providers_skipped: Optional[dict] = None) -> str:
     lines, summary = [], {}
     flagged = []
     for i, r in enumerate(results):
@@ -67,16 +67,20 @@ def _format_text(results: list) -> str:
         for i, verdict, label, note in flagged:
             out.append(f"  - #{i} [{verdict}] {label}"
                        + (f"\n      {note}" if note else ""))
+    if providers_skipped:
+        skipped = ", ".join(f"{provider} ({reason})" for provider, reason in providers_skipped.items())
+        out.extend(["", f"Providers skipped after an outage: {skipped}."])
     return "\n".join(out)
 
 
-def _format_json(results: list) -> str:
+def _format_json(results: list, providers_skipped: Optional[dict] = None) -> str:
     summary: dict = {}
     for r in results:
         summary[r.verdict] = summary.get(r.verdict, 0) + 1
     return json.dumps({
         "count": len(results),
         "summary": summary,
+        "providers_skipped": providers_skipped or {},
         "results": [r.to_dict() for r in results],
     }, default=str, indent=2)
 
@@ -100,7 +104,7 @@ def _exit_code(results: list) -> int:
 
 
 def main(argv: Optional[list] = None,
-         verify_fn: Callable = verify_reference) -> int:
+         verify_fn: Optional[Callable] = None) -> int:
     parser = argparse.ArgumentParser(prog="matilde", description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("path", nargs="?", help="Path to a .bib file or a DOI list (one per line).")
@@ -130,8 +134,12 @@ def main(argv: Optional[list] = None,
         print("No references found to verify.", file=sys.stderr)
         return 2
 
-    results = [verify_fn(ref) for ref in refs]
-    print(_format_json(results) if args.json else _format_text(results))
+    batch = BibliographyVerifier() if args.path and not args.doi and verify_fn is None else None
+    verify = batch.verify if batch is not None else (verify_fn or verify_reference)
+    results = [verify(ref) for ref in refs]
+    providers_skipped = batch.providers_skipped if batch is not None else {}
+    format_report = _format_json if args.json else _format_text
+    print(format_report(results, providers_skipped))
     return _exit_code(results)
 
 

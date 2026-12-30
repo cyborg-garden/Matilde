@@ -111,6 +111,13 @@ Verified 3 reference(s):
 not_found=1  retracted=1  verified=1
 ```
 
+Bibliography checks make one short request per citation lookup to Crossref,
+OpenAlex, or DataCite. If a database times out, rate-limits the check, or returns
+a server error, Matilde skips it for the rest of that bibliography and continues
+with the other sources. The report lists skipped providers once
+(`providers_skipped` in JSON). A DOI that none of the available sources can
+confirm is marked `unverifiable` if a source was unavailable.
+
 Exit code is non-zero if any reference is `not_found` or `retracted` — so you can
 drop it into CI or a pre-commit hook on a manuscript's `.bib`.
 

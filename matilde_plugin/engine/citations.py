@@ -337,33 +337,29 @@ def _record_year(message: dict) -> Optional[int]:
 def verify_existence(ref: Reference, fetch: FetchFn) -> AxisResult:
     """Does the cited work exist? Prefer DOI lookup; fall back to title search."""
     if ref.doi:
-        url = f"{CROSSREF_BASE}/works/{urllib.parse.quote(ref.doi)}"
-        try:
-            data = fetch(url)
-            message = _crossref_record(data.get("message", data))
+        doi = urllib.parse.quote(ref.doi)
+        sources = (
+            ("crossref", f"{CROSSREF_BASE}/works/{doi}", _crossref_lookup_record, 0.95),
+            ("openalex", f"{OPENALEX_BASE}/works/doi:{doi}", _openalex_lookup_record, 0.9),
+            ("datacite", f"{DATACITE_BASE}/dois/{doi}", _datacite_lookup_record, 0.9),
+        )
+        unreachable = []
+        for source, url, normalize, confidence in sources:
+            data, error = _fetch_json(url, fetch)
+            label = _source_label(source)
+            if error:
+                unreachable.append(f"{label} ({error})")
+            elif data is not None and (record := normalize(data)) is not None:
+                return AxisResult(
+                    status="pass", confidence=confidence,
+                    detail=f"DOI {ref.doi} resolves via {label}.",
+                    evidence={"record": record, "matched_by": "doi", "source": source},
+                )
+        if unreachable:
             return AxisResult(
-                status="pass", confidence=0.95,
-                detail=f"DOI {ref.doi} resolves to a Crossref record.",
-                evidence={"record": message, "matched_by": "doi", "source": "crossref"},
-            )
-        except LookupError:
-            pass  # not in Crossref — fall back to OpenAlex before crying fabrication
-
-        oa = _openalex_by_doi(ref.doi, fetch)
-        if oa is not None:
-            return AxisResult(
-                status="pass", confidence=0.9,
-                detail=f"DOI {ref.doi} resolves via OpenAlex (not in Crossref).",
-                evidence={"record": oa, "matched_by": "doi", "source": "openalex"},
-            )
-
-        dc = _datacite_by_doi(ref.doi, fetch)
-        if dc is not None:
-            return AxisResult(
-                status="pass", confidence=0.9,
-                detail=f"DOI {ref.doi} resolves via DataCite "
-                       f"(e.g. an arXiv/Zenodo/figshare DOI).",
-                evidence={"record": dc, "matched_by": "doi", "source": "datacite"},
+                status="unknown", confidence=0.3,
+                detail="DOI could not be verified. Unavailable sources: " + "; ".join(unreachable),
+                evidence={"doi": ref.doi, "sources_unreachable": unreachable},
             )
         return AxisResult(
             status="fail", confidence=0.9,
@@ -374,9 +370,12 @@ def verify_existence(ref: Reference, fetch: FetchFn) -> AxisResult:
 
     if ref.title:
         url = f"{CROSSREF_BASE}/works?query.bibliographic={urllib.parse.quote(ref.title)}&rows=5"
-        try:
-            data = fetch(url)
-        except LookupError:
+        data, error = _fetch_json(url, fetch)
+        if error:
+            reason = f"Crossref title search unavailable ({error})"
+            return AxisResult(status="unknown", confidence=0.3, detail=reason,
+                              evidence={"sources_unreachable": [reason]})
+        if data is None:
             return AxisResult(status="unknown", confidence=0.3,
                               detail="Crossref title search returned nothing.")
         items = (data.get("message", {}) or {}).get("items", []) or []
@@ -403,31 +402,17 @@ def verify_existence(ref: Reference, fetch: FetchFn) -> AxisResult:
                       detail="No DOI or title supplied — cannot check existence.")
 
 
-def _openalex_by_doi(doi: str, fetch: FetchFn) -> Optional[dict]:
-    """Return a normalized record for *doi* from OpenAlex, or None if absent."""
-    doi = _normalize_doi(doi)
-    if not doi:
-        return None
-    url = f"{OPENALEX_BASE}/works/doi:{urllib.parse.quote(doi)}"
-    try:
-        work = fetch(url)
-    except LookupError:
-        return None
+def _crossref_lookup_record(data: dict) -> dict:
+    return _crossref_record(data.get("message", data))
+
+
+def _openalex_lookup_record(work: dict) -> Optional[dict]:
     if not work or work.get("id") is None and not work.get("display_name"):
         return None
     return _openalex_to_record(work)
 
 
-def _datacite_by_doi(doi: str, fetch: FetchFn) -> Optional[dict]:
-    """Return a normalized record for *doi* from DataCite, or None if absent."""
-    doi = _normalize_doi(doi)
-    if not doi:
-        return None
-    url = f"{DATACITE_BASE}/dois/{urllib.parse.quote(doi)}"
-    try:
-        data = fetch(url)
-    except LookupError:
-        return None
+def _datacite_lookup_record(data: dict) -> Optional[dict]:
     if not data or not (data.get("data") or data.get("attributes")):
         return None
     return _datacite_to_record(data)
@@ -975,6 +960,42 @@ def default_fetch(url: str, timeout: float = 20.0, *,
     if last_exc is not None:  # pragma: no cover - loop always returns or raises
         raise last_exc
     raise RuntimeError(f"default_fetch exhausted retries for {url}")
+
+
+BIBLIOGRAPHY_PROVIDER_TIMEOUT = 3.0
+_CITATION_PROVIDER_HOSTS = {
+    urllib.parse.urlsplit(base).hostname: _source_label(source)
+    for source, base in (("crossref", CROSSREF_BASE), ("openalex", OPENALEX_BASE),
+                         ("datacite", DATACITE_BASE))
+}
+
+
+class BibliographyVerifier:
+    """Keep one bibliography moving during citation-provider outages."""
+
+    def __init__(self) -> None:
+        self.providers_skipped: dict[str, str] = {}
+
+    def verify(self, ref: Reference) -> VerificationResult:
+        return verify_reference(ref, fetch=self._fetch)
+
+    def _fetch(self, url: str) -> dict:
+        provider = _CITATION_PROVIDER_HOSTS.get(urllib.parse.urlsplit(url).hostname)
+        if provider is None:
+            return default_fetch(url)
+        if provider in self.providers_skipped:
+            raise RuntimeError(f"skipped for this bibliography: {self.providers_skipped[provider]}")
+        # One short attempt. In particular, don't sleep on Retry-After and don't
+        # repeat that wait for every DOI (or for the retraction check).
+        try:
+            return default_fetch(url, timeout=BIBLIOGRAPHY_PROVIDER_TIMEOUT, retries=1)
+        except urllib.error.HTTPError as exc:
+            if exc.code == 429 or 500 <= exc.code <= 599:
+                self.providers_skipped[provider] = f"HTTP {exc.code}"
+            raise
+        except (OSError, json.JSONDecodeError) as exc:
+            self.providers_skipped[provider] = type(exc).__name__
+            raise
 
 
 def default_head(url: str, timeout: float = 15.0) -> tuple:
