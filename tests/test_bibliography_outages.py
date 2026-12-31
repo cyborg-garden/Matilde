@@ -1,5 +1,6 @@
 """Offline regressions through the CLI and the Hermes bibliography tool."""
 
+import http.client
 import json
 import urllib.error
 
@@ -10,7 +11,7 @@ from matilde_plugin.engine import citations, cli
 
 
 @pytest.mark.parametrize("entry_point", ["cli", "hermes"])
-@pytest.mark.parametrize("outage", ["timeout", 429, 503])
+@pytest.mark.parametrize("outage", ["timeout", "truncated", "invalid encoding", "null JSON", 429, 503])
 def test_bibliography_skips_failed_provider_and_reports_incomplete_checks(
     entry_point, outage, monkeypatch, tmp_path, capsys,
 ):
@@ -22,6 +23,12 @@ def test_bibliography_skips_failed_provider_and_reports_incomplete_checks(
         if url.startswith(citations.CROSSREF_BASE):
             if outage == "timeout":
                 raise TimeoutError("fixture provider timed out")
+            if outage == "truncated":
+                raise http.client.IncompleteRead(b"{", 3)
+            if outage == "invalid encoding":
+                return InvalidEncodingResponse(None)
+            if outage == "null JSON":
+                return Response(None)
             raise urllib.error.HTTPError(url, outage, "fixture outage", {"Retry-After": "60"}, None)
         if url.startswith(citations.OPENALEX_BASE) and url.endswith("/first"):
             return Response({"id": "https://openalex.org/W1", "display_name": "Example study",
@@ -73,6 +80,11 @@ class Response:
         return json.dumps(self.payload).encode()
 
 
+class InvalidEncodingResponse(Response):
+    def read(self):
+        return b"\xff"
+
+
 def test_outage_is_scoped_to_one_bibliography_and_a_404_does_not_skip_provider(
     monkeypatch, tmp_path, capsys,
 ):
@@ -106,3 +118,45 @@ def test_outage_is_scoped_to_one_bibliography_and_a_404_does_not_skip_provider(
     assert second_report["providers_skipped"] == {}
     assert [row["verdict"] for row in second_report["results"]] == ["not_found", "verified"]
     assert {url.rsplit("/", 1)[-1] for url in crossref_calls[1:]} == {"missing", "present"}
+
+
+@pytest.mark.parametrize("entry_point", ["cli", "hermes"])
+@pytest.mark.parametrize(("crossref_response", "verdict", "existence"), [
+    ("missing", "not_found", "fail"),
+    ("null", "unverifiable", "unknown"),
+    ("array", "unverifiable", "unknown"),
+])
+def test_single_doi_requires_provider_misses_for_not_found(
+    entry_point, crossref_response, verdict, existence, monkeypatch, capsys,
+):
+    doi = "10.5555/single-reference"
+    contacted = set()
+
+    def urlopen(request, *, timeout):
+        url = request.full_url
+        assert timeout == 20.0
+        for base in (citations.CROSSREF_BASE, citations.OPENALEX_BASE, citations.DATACITE_BASE):
+            if url.startswith(base + "/"):
+                contacted.add(base)
+                break
+        else:
+            pytest.fail(f"Unexpected provider: {url}")
+        if url.startswith(citations.CROSSREF_BASE + "/"):
+            if crossref_response == "null":
+                return Response(None)
+            if crossref_response == "array":
+                return Response([])
+        raise urllib.error.HTTPError(url, 404, "fixture miss", {}, None)
+
+    monkeypatch.setattr(citations.urllib.request, "urlopen", urlopen)
+    if entry_point == "cli":
+        assert cli.main(["--doi", doi, "--json"]) == (1 if verdict == "not_found" else 0)
+        result = json.loads(capsys.readouterr().out)["results"][0]
+        status = result["existence"]["status"]
+    else:
+        result = json.loads(tools._handle_verify_citation({"doi": doi}))
+        status = result["axes"]["existence"]
+
+    assert result["verdict"] == verdict
+    assert status == existence
+    assert contacted == {citations.CROSSREF_BASE, citations.OPENALEX_BASE, citations.DATACITE_BASE}

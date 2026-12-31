@@ -27,6 +27,7 @@ near-deterministic; the composite is a confidence score, not a proof.
 from __future__ import annotations
 
 import dataclasses
+import http.client
 import json
 import os
 import re
@@ -84,6 +85,8 @@ def _fetch_json(url: str, fetch: FetchFn) -> tuple:
         return (None, None)
     except Exception as exc:  # transport/parse failure — NOT an absence of data
         return (None, f"{type(exc).__name__}: {exc}")
+    if not isinstance(data, dict):
+        return (None, "Expected a JSON object from the provider")
     return (data, None)
 
 
@@ -988,14 +991,19 @@ class BibliographyVerifier:
         # One short attempt. In particular, don't sleep on Retry-After and don't
         # repeat that wait for every DOI (or for the retraction check).
         try:
-            return default_fetch(url, timeout=BIBLIOGRAPHY_PROVIDER_TIMEOUT, retries=1)
+            data = default_fetch(url, timeout=BIBLIOGRAPHY_PROVIDER_TIMEOUT, retries=1)
         except urllib.error.HTTPError as exc:
             if exc.code == 429 or 500 <= exc.code <= 599:
                 self.providers_skipped[provider] = f"HTTP {exc.code}"
             raise
-        except (OSError, json.JSONDecodeError) as exc:
+        except (OSError, http.client.HTTPException, UnicodeError, json.JSONDecodeError) as exc:
             self.providers_skipped[provider] = type(exc).__name__
             raise
+        if not isinstance(data, dict):
+            reason = "Expected a JSON object from the provider"
+            self.providers_skipped[provider] = reason
+            raise ValueError(reason)
+        return data
 
 
 def default_head(url: str, timeout: float = 15.0) -> tuple:
