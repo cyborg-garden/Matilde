@@ -212,10 +212,11 @@ def _handle_verify_bibliography(args: dict, **kwargs: Any) -> str:
     if not isinstance(refs, list) or not refs:
         return _tool_error("'references' must be a non-empty list of citation objects.")
     try:
-        from .engine.citations import verify_reference
+        from .engine.citations import BibliographyVerifier
     except Exception as exc:
         return _tool_error(f"verify_bibliography failed: {type(exc).__name__}: {exc}")
 
+    batch = BibliographyVerifier()
     results, summary = [], {}
     flagged = []
     errors = 0
@@ -231,7 +232,7 @@ def _handle_verify_bibliography(args: dict, **kwargs: Any) -> str:
         # verdict already computed. A bibliography audit must be resumable and
         # must never silently lose work.
         try:
-            r = verify_reference(ref)
+            r = batch.verify(ref)
         except Exception as exc:
             errors += 1
             results.append({"index": i, "title": label, "verdict": "error",
@@ -264,11 +265,17 @@ def _handle_verify_bibliography(args: dict, **kwargs: Any) -> str:
         message += (f". {errors} reference(s) could not be checked "
                     f"(see results[].error) — their status is unknown, not clean")
     message += f". {len(flagged)} need attention." if flagged else "."
+    if batch.providers_skipped:
+        skipped = ", ".join(
+            f"{provider} ({reason})" for provider, reason in batch.providers_skipped.items()
+        )
+        message += f" Providers skipped after an outage: {skipped}."
     return _tool_result(
         count=len(refs),
         verified=verified_count,
         errors=errors,
         summary=summary,
+        providers_skipped=batch.providers_skipped,
         needs_attention=flagged,
         results=results,
         message=message,
